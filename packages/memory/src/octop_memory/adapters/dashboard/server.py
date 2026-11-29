@@ -10,6 +10,7 @@ from __future__ import annotations
 import contextlib
 import json
 import logging
+import os
 import re
 import sqlite3
 from datetime import UTC, datetime
@@ -40,8 +41,11 @@ app = FastAPI(title="octop-memory Dashboard", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
+    # Only loopback dashboard origins may read API responses cross-origin.
+    # A wildcard here would let any web page exfiltrate local memory data,
+    # since these endpoints are unauthenticated by design (local tool).
+    allow_origin_regex=r"^https?://(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$",
+    allow_methods=["GET"],
     allow_headers=["*"],
 )
 
@@ -124,12 +128,30 @@ def _safe_order_dir(direction: str) -> str:
     return upper
 
 
+def _allowed_db_roots() -> list[Path]:
+    """Directories the dashboard may open databases from.
+
+    Defaults to ``$HOME`` so a browser cannot point these unauthenticated
+    endpoints at arbitrary system paths. Databases on other volumes can be
+    granted via ``OCTOP_MEMORY_DASHBOARD_ROOTS`` (os.pathsep-separated).
+    """
+    roots = [Path.home()]
+    for part in os.environ.get("OCTOP_MEMORY_DASHBOARD_ROOTS", "").split(os.pathsep):
+        if part.strip():
+            roots.append(Path(part.strip()).expanduser().resolve())
+    return roots
+
+
 def _safe_db_path(db_path: str) -> str:
     """Resolve and validate a database path to prevent path traversal."""
     expanded = str(Path(db_path).expanduser().resolve())
     # Only SQLite-like file suffixes are accepted.
     if not re.search(r"\.(?:sqlite|sqlite3|db)$", expanded, re.IGNORECASE):
         raise HTTPException(status_code=400, detail="db_path 必须是 .sqlite / .sqlite3 / .db 文件")
+    # Keep clients inside $HOME (or explicitly granted roots).
+    expanded_path = Path(expanded)
+    if not any(expanded_path.is_relative_to(root) for root in _allowed_db_roots()):
+        raise HTTPException(status_code=403, detail="db_path 超出允许的根目录（可用 OCTOP_MEMORY_DASHBOARD_ROOTS 放行）")
     return expanded
 
 

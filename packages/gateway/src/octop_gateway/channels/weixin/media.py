@@ -65,7 +65,7 @@ def generate_aes_key() -> bytes:
 
 
 def md5_hex(data: bytes) -> str:
-    return hashlib.md5(data).hexdigest()
+    return hashlib.md5(data, usedforsecurity=False).hexdigest()
 
 
 def encrypted_size(raw_size: int) -> int:

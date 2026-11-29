@@ -615,7 +615,7 @@ class BaseChannel(ABC):
         """Build a deterministic backend key for an outbound-cached part."""
         ts = int(time.time())
         url = getattr(part, "url", "") or ""
-        url_hash = hashlib.md5(url.encode()).hexdigest()[:8]
+        url_hash = hashlib.md5(url.encode(), usedforsecurity=False).hexdigest()[:8]
         ext = _mime_to_ext(mime, ".bin")
         if isinstance(part, FileContent) and part.filename:
             filename = self._safe_media_filename(part.filename)
@@ -631,18 +631,18 @@ class BaseChannel(ABC):
             return f"{timestamp}_{index}_{name}"
         if isinstance(part, ImageContent) and part.url:
             ext = _mime_to_ext(part.mime_type, ".png")
-            url_hash = hashlib.md5(part.url.encode()).hexdigest()[:8]
+            url_hash = hashlib.md5(part.url.encode(), usedforsecurity=False).hexdigest()[:8]
             return f"{timestamp}_{url_hash}{ext}"
         if isinstance(part, VideoContent):
             ext = _mime_to_ext(part.mime_type, ".mp4")
-            url_hash = hashlib.md5(part.url.encode()).hexdigest()[:8]
+            url_hash = hashlib.md5(part.url.encode(), usedforsecurity=False).hexdigest()[:8]
             return f"{timestamp}_{url_hash}{ext}"
         if isinstance(part, AudioContent):
             ext = _mime_to_ext(part.mime_type, ".mp3")
-            url_hash = hashlib.md5(part.url.encode()).hexdigest()[:8]
+            url_hash = hashlib.md5(part.url.encode(), usedforsecurity=False).hexdigest()[:8]
             return f"{timestamp}_{url_hash}{ext}"
         # Fallback
-        url_hash = hashlib.md5(getattr(part, "url", str(index)).encode()).hexdigest()[:8]
+        url_hash = hashlib.md5(getattr(part, "url", str(index)).encode(), usedforsecurity=False).hexdigest()[:8]
         return f"{timestamp}_{url_hash}.bin"
 
     @staticmethod
