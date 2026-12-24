@@ -8,9 +8,12 @@ from __future__ import annotations
 
 from importlib.metadata import PackageNotFoundError, version
 
-_DISTRIBUTION_NAME = "octop-harness"
+_DISTRIBUTION_NAMES = ("yyc3-harness", "octop-harness")
 
-try:
-    __version__ = version(_DISTRIBUTION_NAME)
-except PackageNotFoundError:  # pragma: no cover - bare source tree without install
-    __version__ = "0.0.0+unknown"
+__version__ = "0.0.0+unknown"
+for _name in _DISTRIBUTION_NAMES:
+    try:
+        __version__ = version(_name)
+        break
+    except PackageNotFoundError:  # pragma: no cover - bare source tree without install
+        continue
