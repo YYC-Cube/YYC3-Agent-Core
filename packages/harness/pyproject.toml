@@ -280,6 +280,9 @@ filterwarnings = [
     # (before fixture teardown can close octop-memory / langgraph handles).
     "ignore:unclosed database in.*:ResourceWarning",
     "ignore:Exception ignored while finalizing database connection.*:pytest.PytestUnraisableExceptionWarning",
+    # aiosqlite worker thread can call call_soon_threadsafe after the test loop closes;
+    # this is a teardown race in aiosqlite, not a product exception.
+    "ignore:Exception in thread.*_connection_worker_thread:pytest.PytestUnhandledThreadExceptionWarning",
 ]
  
 [tool.coverage.run]
