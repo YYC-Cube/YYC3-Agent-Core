@@ -34,6 +34,11 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install dependencies
-        run: uv sync --frozen --extra dev
+        run: |
+          if grep -q '^dev = ' pyproject.toml; then
+            uv sync --frozen --extra dev
+          else
+            uv sync --frozen
+          fi
       - name: Run tests
         run: uv run pytest -q
