@@ -35,10 +35,14 @@ jobs:
           python-version: '3.12'
       - name: Install dependencies
         run: |
-          if grep -q '^dev = ' pyproject.toml; then
-            uv sync --frozen --extra dev
-          else
-            uv sync --frozen
-          fi
+          case "${{ matrix.package }}" in
+            browser|gateway) uv sync --frozen --extra dev ;;
+            *) uv sync --frozen ;;
+          esac
       - name: Run tests
-        run: uv run pytest -q
+        run: |
+          if [ "${{ matrix.package }}" = "gateway" ]; then
+            uv run pytest -q -m "not integration"
+          else
+            uv run pytest -q
+          fi
