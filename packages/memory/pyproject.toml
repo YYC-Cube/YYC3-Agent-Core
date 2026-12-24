@@ -30,7 +30,7 @@ postgres = ["psycopg[binary]>=3.1"]  # PostgreSQL (psycopg3)
 # Vector search
 chroma = ["chromadb>=0.4"]  # local / embedded ChromaDB index
 qdrant = ["qdrant-client>=1.7"]  # local / remote Qdrant index
-embeddings = ["sentence-transformers>=2.2"]  # local embeddings for chroma/qdrant
+embeddings = ["sentence-transformers>=5.6.0"]  # local embeddings for chroma/qdrant (patched transformer stack)
 
 # LangGraph checkpointers
 langgraph = [  # SQLite (default; no extra runtime deps beyond these)
