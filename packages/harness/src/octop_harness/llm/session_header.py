@@ -21,6 +21,11 @@ from typing import Any
 
 import httpx
 
+try:  # Anthropic SDK 1.13+ speaks httpx2; OpenAI SDK still uses httpx.
+    import httpx2 as _httpx2
+except ImportError:  # pragma: no cover - httpx2 ships via langchain-anthropic
+    _httpx2 = None  # type: ignore[assignment]
+
 _CURRENT_SESSION_ID: ContextVar[str | None] = ContextVar("harness_session_id", default=None)
 _SESSION_HTTP_CLIENTS_ATTR = "_harness_session_http_clients"
 
@@ -76,7 +81,10 @@ def install_request_hook(client: httpx.Client | httpx.AsyncClient, header_name: 
     needle = name.lower()
 
     hooks = client.event_hooks.setdefault("request", [])
-    if isinstance(client, httpx.AsyncClient):
+    is_async = isinstance(client, httpx.AsyncClient) or (
+        _httpx2 is not None and isinstance(client, _httpx2.AsyncClient)
+    )
+    if is_async:
 
         async def _async_hook(request: httpx.Request) -> None:
             _stamp_session_header(request, name, needle)
@@ -162,7 +170,13 @@ def bind_anthropic_session_header(instance: Any, header_name: str) -> None:
         import anthropic
     except ImportError:  # pragma: no cover - anthropic ships with langchain-anthropic
         return
-    sync_http, async_http = session_http_clients(header_name)
+    if _httpx2 is not None:
+        sync_http = _httpx2.Client(timeout=None, trust_env=True)
+        async_http = _httpx2.AsyncClient(timeout=None, trust_env=True)
+        install_request_hook(sync_http, header_name)
+        install_request_hook(async_http, header_name)
+    else:
+        sync_http, async_http = session_http_clients(header_name)
     instance.__dict__["_client"] = anthropic.Client(**params, http_client=sync_http)
     instance.__dict__["_async_client"] = anthropic.AsyncClient(**params, http_client=async_http)
     attach_session_http_clients(instance, sync_http, async_http)
